@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Patrimonio">
+<meta name="theme-color" content="#2c4a3e">
+<title>Patrimonio</title>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifest = {
+  name: "Patrimonio Personale",
+  short_name: "Patrimonio",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#f7f5f0",
+  theme_color: "#2c4a3e",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%232c4a3e'/%3E%3Ctext x='96' y='130' text-anchor='middle' font-size='100' font-family='serif'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = URL.createObjectURL(blob);
+document.currentScript.parentNode.insertBefore(link, document.currentScript);
+</script>
+
+<!-- Apple touch icon inline SVG -->
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAALEwAACxMBAJqcGAAAABl0RVh0U29mdHdhcmUAd3d3Lmlua3NjYXBlLm9yZ5vuPBoAAAMwSURBVHic7cExAQAAAMKg9U9tDB+gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAMBuAABHgAAAABJRU5ErkJggg==">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f4f2ed;
+  --surface: #ffffff;
+  --surface2: #eeebe4;
+  --surface3: #e6e2d8;
+  --border: rgba(0,0,0,0.08);
+  --border-strong: rgba(0,0,0,0.15);
+  --text: #1a1814;
+  --text-muted: #6b6860;
+  --text-faint: #a8a5a0;
+  --accent: #2c4a3e;
+  --accent2: #3d6b5a;
+  --pos: #1a6b4a;
+  --pos-bg: #e4f3ec;
+  --neg: #b03a2e;
+  --neg-bg: #faeaea;
+  --warn: #8a5f00;
+  --warn-bg: #fef6e0;
+  --shadow: 0 1px 8px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 20px rgba(0,0,0,0.09);
+  --shadow-lg: 0 12px 48px rgba(0,0,0,0.14);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-xs: 7px;
+  /* safe areas */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --tab-h: 80px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111010;
+    --surface: #1c1a18;
+    --surface2: #252320;
+    --surface3: #2e2b27;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.13);
+    --text: #f0ece4;
+    --text-muted: #9a9690;
+    --text-faint: #504d49;
+    --accent: #5a9e80;
+    --accent2: #4a8068;
+    --pos: #52b882;
+    --pos-bg: #112a1e;
+    --neg: #e07060;
+    --neg-bg: #2a1414;
+    --warn: #d4a030;
+    --warn-bg: #241c08;
+    --shadow: 0 1px 8px rgba(0,0,0,0.25);
+    --shadow-md: 0 4px 20px rgba(0,0,0,0.35);
+    --shadow-lg: 0 12px 48px rgba(0,0,0,0.5);
+  }
+}
+
+html, body {
+  height: 100%; width: 100%;
+  font-family: 'DM Sans', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── APP SHELL ── */
+#app {
+  display: flex; flex-direction: column;
+  height: 100dvh;
+  padding-top: var(--sat);
+}
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--accent);
+  flex-shrink: 0;
+  padding: 18px 20px 0;
+  position: relative;
+  overflow: hidden;
+}
+.app-header::before {
+  content:''; position:absolute; top:-50px; right:-40px;
+  width:200px; height:200px; border-radius:50%;
+  background: rgba(255,255,255,0.04);
+}
+.app-header-top {
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative; z-index:1;
+}
+.app-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.25rem; color:#fff; letter-spacing:-0.01em;
+}
+.app-title span { color:rgba(255,255,255,0.5); font-style:italic; }
+.header-icon-btn {
+  width:36px; height:36px; border-radius:10px;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.18);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; color:#fff;
+}
+.header-icon-btn:active { opacity:0.7; }
+
+.total-block {
+  padding: 20px 0 24px;
+  position: relative; z-index:1;
+}
+.total-lbl { font-size:11px; font-weight:500; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.5); margin-bottom:4px; }
+.total-val {
+  font-family:'DM Serif Display', serif;
+  font-size: clamp(2rem, 10vw, 3rem);
+  color:#fff; letter-spacing:-0.02em; line-height:1;
+}
+.total-delta {
+  display:inline-flex; align-items:center; gap:5px;
+  margin-top:10px; font-size:12px; font-weight:500;
+  padding:4px 12px; border-radius:20px;
+}
+.total-delta.pos { background:rgba(82,184,130,0.2); color:#90efbe; }
+.total-delta.neg { background:rgba(224,112,96,0.2); color:#ffb0a0; }
+.total-delta.neutral { background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.6); }
+
+/* ── TAB BAR ── */
+.tab-nav {
+  display:flex; background: var(--accent);
+  border-top:1px solid rgba(255,255,255,0.1);
+  position:relative; z-index:1;
+}
+.tab-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px;
+  padding:10px 4px 14px;
+  cursor:pointer; border:none; background:transparent;
+  color:rgba(255,255,255,0.45);
+  font-family:'DM Sans',sans-serif; font-size:10px; font-weight:500;
+  letter-spacing:0.03em; transition:color 0.15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab-btn svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.tab-btn.active { color:#fff; }
+.tab-btn.active svg { stroke-width:2.2; }
+
+/* ── CONTENT AREA ── */
+.content-area {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(var(--sab) + 16px);
+}
+.tab-page { display:none; padding:16px; }
+.tab-page.active { display:block; }
+
+/* ── METRICS ── */
+.metrics-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px; margin-bottom:16px;
+}
+.metric-card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 14px 12px;
+  box-shadow:var(--shadow);
+}
+.metric-card-label { font-size:10px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px; }
+.metric-card-value { font-family:'DM Serif Display',serif; font-size:1.45rem; color:var(--text); letter-spacing:-0.01em; line-height:1.1; }
+.metric-card-sub { font-size:11px; color:var(--text-muted); margin-top:4px; }
+
+/* ── CARDS ── */
+.card {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+  margin-bottom:12px;
+}
+.card-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:13px 16px;
+  border-bottom:1px solid var(--border);
+}
+.card-title { font-size:11px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); }
+.card-body { padding:12px 16px; }
+
+/* ── ACCOUNT LIST ── */
+.group-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 16px; background:var(--surface2);
+}
+.group-label { font-size:10px; font-weight:500; letter-spacing:0.09em; text-transform:uppercase; color:var(--text-faint); display:flex; align-items:center; gap:6px; }
+.group-total { font-size:12px; font-weight:500; color:var(--text); }
+.account-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+  cursor:pointer; transition:background 0.1s;
+  -webkit-tap-highlight-color:transparent;
+}
+.account-row:active { background:var(--surface2); }
+.account-left { display:flex; align-items:center; gap:12px; }
+.account-avatar { width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.account-name { font-size:14px; font-weight:500; color:var(--text); }
+.account-inst { font-size:12px; color:var(--text-faint); margin-top:1px; }
+.account-amount { font-family:'DM Serif Display',serif; font-size:15px; color:var(--text); }
+.chevron { color:var(--text-faint); }
+
+/* ── FAB ── */
+.fab {
+  position:fixed;
+  right: calc(20px + var(--sar));
+  bottom: calc(var(--tab-h) + var(--sab) + 16px);
+  width:56px; height:56px; border-radius:18px;
+  background:var(--accent);
+  box-shadow:var(--shadow-lg);
+  border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  color:#fff; z-index:50;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.fab:active { transform:scale(0.93); box-shadow:var(--shadow-md); }
+.fab svg { width:24px; height:24px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ── BOTTOM SHEET ── */
+.sheet-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,0.5);
+  z-index:200; align-items:flex-end;
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+.sheet-overlay.open { display:flex; }
+.sheet {
+  background:var(--surface);
+  border-radius:24px 24px 0 0;
+  width:100%; max-height:92dvh;
+  padding: 0 0 calc(var(--sab) + 16px);
+  overflow-y:auto;
+  animation: sheet-up 0.28s cubic-bezier(0.34,1.06,0.64,1);
+  border-top:1px solid var(--border);
+}
+@keyframes sheet-up { from { transform:translateY(100%); } to { transform:none; } }
+.sheet-handle { width:36px; height:4px; border-radius:2px; background:var(--border-strong); margin:12px auto 0; }
+.sheet-header { padding:16px 20px 12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.sheet-title { font-family:'DM Serif Display',serif; font-size:1.2rem; color:var(--text); }
+.sheet-close { width:32px; height:32px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-muted); }
+.sheet-body { padding:16px 20px; }
+.sheet-footer { padding:8px 20px; display:flex; gap:10px; }
+
+/* ── FORMS ── */
+.form-group { margin-bottom:14px; }
+.form-label { font-size:12px; font-weight:500; color:var(--text-muted); margin-bottom:6px; display:block; letter-spacing:0.02em; }
+input[type="text"], input[type="number"], select, textarea {
+  width:100%; padding:13px 14px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border-strong);
+  background:var(--surface2);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif; font-size:16px;
+  -webkit-appearance:none; appearance:none;
+  transition:border-color 0.12s;
+}
+input:focus, select:focus { outline:none; border-color:var(--accent); }
+
+/* ── BUTTONS ── */
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  padding:13px 20px; border-radius:var(--radius-sm);
+  border:1.5px solid transparent;
+  font-family:'DM Sans',sans-serif; font-size:15px; font-weight:500;
+  cursor:pointer; transition:all 0.12s; text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:active { opacity:0.75; }
+.btn-full { width:100%; }
+.btn-accent { background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn-surface { background:var(--surface2); color:var(--text); border-color:var(--border-strong); }
+.btn-danger { background:transparent; color:var(--neg); border-color:var(--neg); }
+.btn svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+/* ── SNAPSHOT / STORICO ── */
+.snap-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:13px 0; border-bottom:1px solid var(--border);
+}
+.snap-row:last-child { border-bottom:none; }
+.snap-date { font-size:14px; color:var(--text-muted); }
+.snap-right { display:flex; align-items:center; gap:10px; }
+.snap-val { font-family:'DM Serif Display',serif; font-size:15px; color:var(--text); }
+.snap-delta { font-size:11px; font-weight:500; padding:2px 8px; border-radius:20px; }
+.snap-delta.pos { background:var(--pos-bg); color:var(--pos); }
+.snap-delta.neg { background:var(--neg-bg); color:var(--neg); }
+.icon-btn { width:32px; height:32px; border-radius:8px; border:1px solid var(--border); background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--text-faint); }
+.icon-btn:active { background:var(--surface2); }
+.icon-btn svg { width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ── CHART ── */
+.chart-wrap { position:relative; width:100%; }
+.chart-legend { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.legend-item { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--text-muted); }
+.legend-dot { width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+
+/* ── TYPE COLORS ── */
+.type-conto    { background:#e8f4fb; }
+.type-invest   { background:#e6f7ef; }
+.type-gestione { background:#f0edfb; }
+.type-immobile { background:#fef6e4; }
+.type-altro    { background:#f0ede6; }
+@media (prefers-color-scheme:dark) {
+  .type-conto    { background:#1a2e3a; }
+  .type-invest   { background:#182e22; }
+  .type-gestione { background:#211e36; }
+  .type-immobile { background:#2e2410; }
+  .type-altro    { background:#272420; }
+}
+
+/* ── BADGE ── */
+.badge { font-size:11px; font-weight:500; padding:3px 9px; border-radius:20px; }
+.badge-conto    { background:#e1f0fb; color:#1a5a90; }
+.badge-invest   { background:#e0f4eb; color:#1a6b4a; }
+.badge-gestione { background:#ebe7fb; color:#5040a0; }
+.badge-immobile { background:#fef0d0; color:#8a5800; }
+.badge-altro    { background:#eeeae0; color:#5a5040; }
+@media (prefers-color-scheme:dark) {
+  .badge-conto    { background:#1a3050; color:#80c0f0; }
+  .badge-invest   { background:#162a20; color:#60d090; }
+  .badge-gestione { background:#201a40; color:#a090e0; }
+  .badge-immobile { background:#2a1e08; color:#e0a040; }
+  .badge-altro    { background:#272420; color:#a09080; }
+}
+
+/* ── SETTINGS ── */
+.settings-section { margin-bottom:20px; }
+.settings-section-title { font-size:11px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; padding:0 2px; }
+.settings-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 16px; background:var(--surface);
+  border:1px solid var(--border); border-radius:var(--radius-sm);
+  margin-bottom:6px; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.settings-row:active { opacity:0.7; }
+.settings-row-left { display:flex; align-items:center; gap:12px; }
+.settings-icon { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.settings-label { font-size:15px; color:var(--text); }
+.settings-sub { font-size:12px; color:var(--text-faint); margin-top:1px; }
+.settings-row svg { width:16px; height:16px; stroke:var(--text-faint); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ── MONTH NAV ── */
+.month-nav { display:flex; align-items:center; gap:8px; }
+.month-nav-btn { width:30px; height:30px; border-radius:8px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.18); cursor:pointer; display:flex; align-items:center; justify-content:center; color:#fff; }
+.month-nav-btn:active { opacity:0.6; }
+.month-nav-btn svg { width:16px; height:16px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.month-nav-label { font-size:13px; color:rgba(255,255,255,0.75); min-width:68px; text-align:center; font-weight:500; }
+
+/* ── EMPTY ── */
+.empty { text-align:center; padding:2.5rem 1rem; color:var(--text-faint); }
+.empty-icon { font-size:2.4rem; margin-bottom:10px; opacity:0.5; }
+.empty-text { font-size:14px; line-height:1.6; }
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  background: var(--warn-bg);
+  border:1px solid rgba(0,0,0,0.08);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  margin-bottom:16px;
+  display:flex; align-items:flex-start; gap:12px;
+}
+.install-banner-icon { font-size:22px; flex-shrink:0; margin-top:1px; }
+.install-banner-text { flex:1; }
+.install-banner-title { font-size:13px; font-weight:500; color:var(--warn); margin-bottom:3px; }
+.install-banner-sub { font-size:12px; color:var(--text-muted); line-height:1.5; }
+.install-banner-close { font-size:18px; cursor:pointer; color:var(--text-faint); padding:0 4px; }
+
+svg.icon { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-header-top">
+      <div class="app-title">Patrimonio <span>personale</span></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div class="month-nav">
+          <button class="month-nav-btn" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg></button>
+          <span class="month-nav-label" id="nav-month">mag 2026</span>
+          <button class="month-nav-btn" onclick="changeMonth(1)"><svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg></button>
+        </div>
+        <button class="header-icon-btn" onclick="showTab('impostazioni')">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="total-block">
+      <div class="total-lbl">Patrimonio netto</div>
+      <div class="total-val" id="total-val">€ 0</div>
+      <div class="total-delta neutral" id="total-delta">Salva snapshot per confronti</div>
+    </div>
+    <!-- TAB NAV -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" onclick="showTab('panoramica')" id="tab-panoramica">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Panoramica
+      </button>
+      <button class="tab-btn" onclick="showTab('voci')" id="tab-voci">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Voci
+      </button>
+      <button class="tab-btn" onclick="showTab('grafici')" id="tab-grafici">
+        <svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+        Grafici
+      </button>
+      <button class="tab-btn" onclick="showTab('storico')" id="tab-storico">
+        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18.4 9l-5.4 5.4-2.4-2.4L6 16.6"/></svg>
+        Storico
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content-area" id="content-area">
+
+    <!-- PANORAMICA -->
+    <div class="tab-page active" id="page-panoramica">
+      <div id="install-banner" class="install-banner" style="display:none;">
+        <div class="install-banner-icon">📲</div>
+        <div class="install-banner-text">
+          <div class="install-banner-title">Aggiungi alla schermata Home</div>
+          <div class="install-banner-sub">Tocca <strong>Condividi</strong> → <strong>Aggiungi a schermata Home</strong> per usarla come app.</div>
+        </div>
+        <span class="install-banner-close" onclick="dismissBanner()">×</span>
+      </div>
+      <div class="metrics-grid" id="metrics-grid"></div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Composizione</span></div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;">
+            <div class="chart-wrap" style="height:130px;"><canvas id="pieChart" role="img" aria-label="Composizione patrimonio"></canvas></div>
+            <div id="pie-legend" style="font-size:12px;color:var(--text-muted);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOCI -->
+    <div class="tab-page" id="page-voci">
+      <div class="card" id="accounts-card">
+        <div id="accounts-list"></div>
+      </div>
+    </div>
+
+    <!-- GRAFICI -->
+    <div class="tab-page" id="page-grafici">
+      <div class="card" style="margin-bottom:12px;">
+        <div class="card-header"><span class="card-title">Andamento mensile</span></div>
+        <div class="card-body">
+          <div class="chart-legend" id="line-legend"></div>
+          <div class="chart-wrap" style="height:210px;"><canvas id="lineChart" role="img" aria-label="Andamento patrimonio mensile"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Composizione dettagliata</span></div>
+        <div class="card-body">
+          <div class="chart-wrap" style="height:180px;"><canvas id="barChart" role="img" aria-label="Grafico a barre per categoria"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STORICO -->
+    <div class="tab-page" id="page-storico">
+      <button class="btn btn-accent btn-full" style="margin-bottom:12px;" onclick="openSnapSheet()">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Salva snapshot — <span id="snap-month-btn">mag 2026</span>
+      </button>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Registro storico</span>
+          <span style="font-size:11px;color:var(--text-faint);" id="snap-count"></span>
+        </div>
+        <div class="card-body" id="snapshot-list"></div>
+      </div>
+    </div>
+
+    <!-- IMPOSTAZIONI -->
+    <div class="tab-page" id="page-impostazioni">
+      <div class="settings-section">
+        <div class="settings-section-title">Dati</div>
+        <div class="settings-row" onclick="exportData()">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#e8f4fb;">💾</div>
+            <div>
+              <div class="settings-label">Esporta backup</div>
+              <div class="settings-sub">Scarica file JSON</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+        <label class="settings-row">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#e6f7ef;">📂</div>
+            <div>
+              <div class="settings-label">Importa backup</div>
+              <div class="settings-sub">Ripristina da file JSON</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+          <input type="file" accept=".json" onchange="importData(event)" style="display:none;">
+        </label>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">App</div>
+        <div class="settings-row" onclick="showInstallHint()">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:#f0edfb;">📲</div>
+            <div>
+              <div class="settings-label">Installa su iPhone</div>
+              <div class="settings-sub">Aggiungi a schermata Home</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Zona pericolosa</div>
+        <div class="settings-row" onclick="resetAll()" style="border-color:var(--neg-bg);">
+          <div class="settings-row-left">
+            <div class="settings-icon" style="background:var(--neg-bg);">🗑️</div>
+            <div>
+              <div class="settings-label" style="color:var(--neg);">Elimina tutti i dati</div>
+              <div class="settings-sub">Azione irreversibile</div>
+            </div>
+          </div>
+          <svg viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+      </div>
+      <div style="text-align:center;padding:24px 0 8px;font-size:12px;color:var(--text-faint);">
+        Patrimonio Personale · v2.0 PWA<br>Dati salvati localmente sul dispositivo
+      </div>
+    </div>
+  </div><!-- /content-area -->
+</div><!-- /app -->
+
+<!-- FAB (solo nelle tab voci) -->
+<button class="fab" id="fab" onclick="openAddSheet()" aria-label="Aggiungi voce">
+  <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- SHEET: AGGIUNGI -->
+<div class="sheet-overlay" id="add-sheet" onclick="handleSheetClick(event,'add-sheet')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Aggiungi voce</span>
+      <button class="sheet-close" onclick="closeSheet('add-sheet')">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">Nome voce</label>
+        <input type="text" id="f-name" placeholder="es. Conto corrente Intesa" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Istituto / Descrizione</label>
+        <input type="text" id="f-inst" placeholder="es. Banca Intesa, Fineco…" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoria</label>
+        <select id="f-type">
+          <option value="conto">💳 Conto corrente / Risparmio</option>
+          <option value="invest">📈 Investimento (ETF, azioni, fondi)</option>
+          <option value="gestione">🏛️ Gestione patrimoniale</option>
+          <option value="immobile">🏠 Immobile</option>
+          <option value="altro">📦 Altro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valore attuale (€)</label>
+        <input type="number" id="f-value" placeholder="0" inputmode="decimal" min="0" step="100">
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-surface" style="flex:1;" onclick="closeSheet('add-sheet')">Annulla</button>
+      <button class="btn btn-accent" style="flex:2;" onclick="addAccount()">Aggiungi</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: MODIFICA -->
+<div class="sheet-overlay" id="edit-sheet" onclick="handleSheetClick(event,'edit-sheet')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title" id="edit-sheet-title">Modifica voce</span>
+      <button class="sheet-close" onclick="closeSheet('edit-sheet')">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-group">
+        <label class="form-label">Nome voce</label>
+        <input type="text" id="edit-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Istituto / Descrizione</label>
+        <input type="text" id="edit-inst">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valore aggiornato (€)</label>
+        <input type="number" id="edit-value" inputmode="decimal" min="0" step="100">
+      </div>
+    </div>
+    <div class="sheet-footer" style="flex-wrap:wrap; gap:8px;">
+      <button class="btn btn-danger" style="flex:1;" onclick="deleteAccount()">
+        <svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14a2,2 0,1-2,2H8a2,2 0,1-2-2L5,6"/></svg>
+        Elimina
+      </button>
+      <button class="btn btn-accent" style="flex:2;" onclick="updateAccount()">Aggiorna</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: SNAPSHOT -->
+<div class="sheet-overlay" id="snap-sheet" onclick="handleSheetClick(event,'snap-sheet')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Salva snapshot</span>
+      <button class="sheet-close" onclick="closeSheet('snap-sheet')">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:16px;">Registra il totale attuale nel registro storico. Se esiste già uno snapshot per questo mese, verrà aggiornato.</p>
+      <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:16px;">
+        <div style="font-size:11px;color:var(--text-faint);margin-bottom:4px;" id="snap-preview-lbl"></div>
+        <div style="font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--text);" id="snap-preview-val"></div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-surface" style="flex:1;" onclick="closeSheet('snap-sheet')">Annulla</button>
+      <button class="btn btn-accent" style="flex:2;" onclick="saveSnapshot()">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg>
+        Salva
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SHEET: INSTALLA -->
+<div class="sheet-overlay" id="install-sheet" onclick="handleSheetClick(event,'install-sheet')">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <span class="sheet-title">Installa su iPhone</span>
+      <button class="sheet-close" onclick="closeSheet('install-sheet')">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="font-size:26px;width:36px;text-align:center;flex-shrink:0;">1️⃣</div>
+          <div>
+            <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px;">Apri in Safari</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Assicurati di aprire questo file con Safari (non Chrome o Firefox).</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="font-size:26px;width:36px;text-align:center;flex-shrink:0;">2️⃣</div>
+          <div>
+            <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px;">Tocca Condividi</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Premi il pulsante <strong>⎙ Condividi</strong> in basso nella barra di Safari.</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <div style="font-size:26px;width:36px;text-align:center;flex-shrink:0;">3️⃣</div>
+          <div>
+            <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px;">Aggiungi a schermata Home</div>
+            <div style="font-size:13px;color:var(--text-muted);line-height:1.5;">Scorri nel menu e seleziona <strong>"Aggiungi a schermata Home"</strong>, poi tocca <strong>Aggiungi</strong>.</div>
+          </div>
+        </div>
+        <div style="background:var(--warn-bg);border-radius:var(--radius-sm);padding:12px 14px;">
+          <div style="font-size:12px;color:var(--warn);line-height:1.5;">💡 I dati vengono salvati localmente sul dispositivo e non si perdono riavviando l'app.</div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn btn-accent btn-full" onclick="closeSheet('install-sheet')">Capito!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONSTANTS ──
+const MONTHS   = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const MONTHS_F = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const TYPE_LABEL = { conto:'Conto / Risparmio', invest:'Investimenti', gestione:'Gestioni patrimoniali', immobile:'Immobili', altro:'Altro' };
+const TYPE_EMOJI = { conto:'💳', invest:'📈', gestione:'🏛️', immobile:'🏠', altro:'📦' };
+const TYPE_COLOR = { conto:'#2980c0', invest:'#1e9e5a', gestione:'#6040c0', immobile:'#c08000', altro:'#808080' };
+
+// ── STATE ──
+let state = { accounts:[], snapshots:[] };
+let editIdx = null;
+let viewMonth = new Date(2026,4);
+let activeTab = 'panoramica';
+
+function loadState() { try { const s=localStorage.getItem('patrimonio_pwa_v1'); if(s) state=JSON.parse(s); } catch(e){} }
+function saveState() { try { localStorage.setItem('patrimonio_pwa_v1', JSON.stringify(state)); } catch(e){} }
+
+// ── UTILS ──
+function fmt(n) { return '€\u202f'+Math.round(n).toLocaleString('it-IT'); }
+function getMonthKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function getMonthLabel(d) { return MONTHS[d.getMonth()]+' '+d.getFullYear(); }
+function getTotale() { return state.accounts.reduce((s,a)=>s+(a.value||0),0); }
+function getByType(t) { return state.accounts.filter(a=>a.type===t).reduce((s,a)=>s+(a.value||0),0); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function changeMonth(dir) {
+  viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+dir);
+  document.getElementById('nav-month').textContent = getMonthLabel(viewMonth);
+  document.getElementById('snap-month-btn').textContent = getMonthLabel(viewMonth);
+  render();
+}
+
+// ── TABS ──
+function showTab(tab) {
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  activeTab = tab;
+  document.getElementById('fab').style.display = (tab==='voci') ? 'flex' : 'none';
+  document.getElementById('content-area').scrollTop = 0;
+  if (tab==='grafici') { setTimeout(()=>{ renderLineChart(); renderBarChart(); }, 50); }
+}
+
+// ── SHEETS ──
+function openSheet(id) { document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeSheet(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+function handleSheetClick(e,id) { if(e.target.id===id) closeSheet(id); }
+
+function openAddSheet() { 
+  document.getElementById('f-name').value='';
+  document.getElementById('f-inst').value='';
+  document.getElementById('f-type').value='conto';
+  document.getElementById('f-value').value='';
+  openSheet('add-sheet');
+  setTimeout(()=>document.getElementById('f-name').focus(),200);
+}
+function openSnapSheet() {
+  document.getElementById('snap-preview-lbl').textContent = MONTHS_F[viewMonth.getMonth()]+' '+viewMonth.getFullYear();
+  document.getElementById('snap-preview-val').textContent = fmt(getTotale());
+  openSheet('snap-sheet');
+}
+function showInstallHint() { openSheet('install-sheet'); }
+
+// ── BANNER ──
+function dismissBanner() { document.getElementById('install-banner').style.display='none'; localStorage.setItem('banner_dismissed','1'); }
+function checkBanner() {
+  const isStandalone = window.navigator.standalone === true;
+  const dismissed = localStorage.getItem('banner_dismissed');
+  const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  if (!isStandalone && !dismissed && isSafari) {
+    document.getElementById('install-banner').style.display='flex';
+  }
+}
+
+// ── RENDER ──
+function render() {
+  renderHeader();
+  renderMetrics();
+  renderAccounts();
+  renderPieChart();
+  renderSnapshots();
+  if (activeTab==='grafici') { renderLineChart(); renderBarChart(); }
+}
+
+function renderHeader() {
+  const tot = getTotale();
+  document.getElementById('total-val').textContent = fmt(tot);
+  const snaps = [...state.snapshots].sort((a,b)=>a.key.localeCompare(b.key));
+  const prev = snaps.length>=2 ? snaps[snaps.length-2] : null;
+  const el = document.getElementById('total-delta');
+  if (prev) {
+    const diff = tot - prev.total;
+    const pct = prev.total ? (diff/prev.total*100) : 0;
+    el.className = 'total-delta '+(diff>=0?'pos':'neg');
+    el.textContent = (diff>=0?'+':'')+fmt(diff)+' ('+pct.toFixed(1)+'%) vs mese prec.';
+  } else {
+    el.className = 'total-delta neutral';
+    el.textContent = 'Salva snapshot per confronti mensili';
+  }
+}
+
+function renderMetrics() {
+  const tot = getTotale();
+  const liq = getByType('conto');
+  const inv = getByType('invest') + getByType('gestione');
+  const imm = getByType('immobile');
+  const items = [
+    { label:'Liquidità', value:fmt(liq), sub:tot?Math.round(liq/tot*100)+'% del totale':'—' },
+    { label:'Investimenti', value:fmt(inv), sub:tot?Math.round(inv/tot*100)+'% del totale':'—' },
+    { label:'Immobili', value:fmt(imm), sub:tot?Math.round(imm/tot*100)+'% del totale':'—' },
+    { label:'N° voci', value:state.accounts.length, sub:state.snapshots.length+' snapshot salvati' },
+  ];
+  document.getElementById('metrics-grid').innerHTML = items.map(m=>`
+    <div class="metric-card">
+      <div class="metric-card-label">${m.label}</div>
+      <div class="metric-card-value">${m.value}</div>
+      <div class="metric-card-sub">${m.sub}</div>
+    </div>`).join('');
+}
+
+function renderAccounts() {
+  const el = document.getElementById('accounts-list');
+  if (!state.accounts.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🏦</div><div class="empty-text">Nessuna voce.<br>Tocca <b>+</b> per aggiungere un conto.</div></div>';
+    return;
+  }
+  const order = ['conto','invest','gestione','immobile','altro'];
+  let html = '';
+  order.forEach(type=>{
+    const items = state.accounts.map((a,i)=>({...a,idx:i})).filter(a=>a.type===type);
+    if (!items.length) return;
+    const gtot = items.reduce((s,a)=>s+a.value,0);
+    html += `<div class="account-group"><div class="group-header"><div class="group-label">${TYPE_EMOJI[type]} ${TYPE_LABEL[type]}</div><span class="group-total">${fmt(gtot)}</span></div>`;
+    items.forEach(a=>{
+      html += `<div class="account-row" onclick="openEditSheet(${a.idx})">
+        <div class="account-left">
+          <div class="account-avatar type-${a.type}">${TYPE_EMOJI[a.type]}</div>
+          <div><div class="account-name">${escHtml(a.name)}</div><div class="account-inst">${escHtml(a.inst||'')}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="account-amount">${fmt(a.value)}</div>
+          <svg class="chevron" style="width:14px;height:14px;stroke:var(--text-faint);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+let pieChart=null;
+function renderPieChart() {
+  const groups={};
+  state.accounts.forEach(a=>{ if(!groups[a.type]) groups[a.type]=0; groups[a.type]+=a.value; });
+  const keys=Object.keys(groups).filter(k=>groups[k]>0);
+  const tot=Object.values(groups).reduce((s,v)=>s+v,0);
+  const legendEl=document.getElementById('pie-legend');
+  if (!keys.length) {
+    legendEl.innerHTML='<span style="font-size:12px;color:var(--text-faint)">Aggiungi voci</span>';
+    if(pieChart){pieChart.destroy();pieChart=null;} return;
+  }
+  const colors=keys.map(k=>TYPE_COLOR[k]);
+  legendEl.innerHTML=keys.map((k,i)=>`
+    <div class="legend-item" style="margin-bottom:8px;">
+      <div class="legend-dot" style="background:${colors[i]}"></div>
+      <div><div>${TYPE_LABEL[k]}</div>
+      <div style="font-size:11px;color:var(--text);font-weight:500">${fmt(groups[k])} <span style="color:var(--text-faint)">${tot?Math.round(groups[k]/tot*100):0}%</span></div></div>
+    </div>`).join('');
+  if(pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:keys.map(k=>TYPE_LABEL[k]),datasets:[{data:keys.map(k=>groups[k]),backgroundColor:colors,borderWidth:3,borderColor:'var(--surface)'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed)+' ('+Math.round(ctx.parsed/tot*100)+'%)'}}}}
+  });
+}
+
+let lineChart=null;
+function renderLineChart() {
+  const sorted=[...state.snapshots].sort((a,b)=>a.key.localeCompare(b.key));
+  const legendEl=document.getElementById('line-legend');
+  if (!sorted.length) {
+    legendEl.innerHTML='<span style="font-size:12px;color:var(--text-faint)">Nessuno snapshot — salva il primo dal tab Storico</span>';
+    if(lineChart){lineChart.destroy();lineChart=null;} return;
+  }
+  legendEl.innerHTML='<div class="legend-item"><div class="legend-dot" style="background:#2c4a3e"></div>Patrimonio totale</div>';
+  if(lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{
+      labels:sorted.map(s=>s.label),
+      datasets:[{label:'Patrimonio',data:sorted.map(s=>s.total),borderColor:'#2c4a3e',backgroundColor:'rgba(44,74,62,0.08)',tension:0.4,fill:true,pointBackgroundColor:'#2c4a3e',pointRadius:4,pointHoverRadius:6,borderWidth:2}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed.y)}}},scales:{y:{ticks:{callback:v=>'€'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10},maxRotation:40},grid:{display:false}}}}
+  });
+}
+
+let barChart=null;
+function renderBarChart() {
+  const groups={};
+  const order=['conto','invest','gestione','immobile','altro'];
+  order.forEach(t=>{ const v=getByType(t); if(v>0) groups[t]=v; });
+  const keys=Object.keys(groups);
+  if (!keys.length) { if(barChart){barChart.destroy();barChart=null;} return; }
+  if(barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{labels:keys.map(k=>TYPE_LABEL[k]),datasets:[{data:keys.map(k=>groups[k]),backgroundColor:keys.map(k=>TYPE_COLOR[k]),borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.parsed.y)}}},scales:{y:{ticks:{callback:v=>'€'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+}
+
+function renderSnapshots() {
+  const el=document.getElementById('snapshot-list');
+  document.getElementById('snap-count').textContent=state.snapshots.length?state.snapshots.length+' salvati':'';
+  if (!state.snapshots.length) {
+    el.innerHTML='<div class="empty" style="padding:1.5rem 0;"><div class="empty-icon" style="font-size:2rem;">📅</div><div class="empty-text">Nessuno snapshot.<br>Premi il pulsante qui sopra dopo aver aggiornato le voci.</div></div>';
+    return;
+  }
+  const sorted=[...state.snapshots].sort((a,b)=>b.key.localeCompare(a.key));
+  el.innerHTML=sorted.map((s,i)=>{
+    const prev=sorted[i+1];
+    let deltaHtml='';
+    if(prev){const d=s.total-prev.total;const pct=prev.total?(d/prev.total*100).toFixed(1):0;const cls=d>=0?'pos':'neg';deltaHtml=`<span class="snap-delta ${cls}">${d>=0?'+':''}${pct}%</span>`;}
+    return `<div class="snap-row">
+      <span class="snap-date">${s.label}</span>
+      <div class="snap-right">
+        ${deltaHtml}
+        <span class="snap-val">${fmt(s.total)}</span>
+        <button class="icon-btn" onclick="deleteSnapshot('${s.key}')">
+          <svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14a2,2 0,1-2,2H8a2,2 0,1-2-2L5,6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── CRUD ──
+function openEditSheet(idx) {
+  editIdx=idx;
+  const a=state.accounts[idx];
+  document.getElementById('edit-sheet-title').textContent=escHtml(a.name);
+  document.getElementById('edit-name').value=a.name;
+  document.getElementById('edit-inst').value=a.inst||'';
+  document.getElementById('edit-value').value=a.value;
+  openSheet('edit-sheet');
+  setTimeout(()=>document.getElementById('edit-value').focus(),200);
+}
+
+function addAccount() {
+  const name=document.getElementById('f-name').value.trim();
+  const inst=document.getElementById('f-inst').value.trim();
+  const type=document.getElementById('f-type').value;
+  const value=parseFloat(document.getElementById('f-value').value)||0;
+  if(!name){document.getElementById('f-name').focus();return;}
+  state.accounts.push({name,inst,type,value});
+  saveState(); closeSheet('add-sheet'); render();
+}
+
+function updateAccount() {
+  if(editIdx===null) return;
+  state.accounts[editIdx].name=document.getElementById('edit-name').value.trim()||state.accounts[editIdx].name;
+  state.accounts[editIdx].inst=document.getElementById('edit-inst').value.trim();
+  state.accounts[editIdx].value=parseFloat(document.getElementById('edit-value').value)||0;
+  saveState(); closeSheet('edit-sheet'); editIdx=null; render();
+}
+
+function deleteAccount() {
+  if(editIdx===null) return;
+  if(!confirm('Eliminare "'+state.accounts[editIdx].name+'"?')) return;
+  state.accounts.splice(editIdx,1); saveState(); closeSheet('edit-sheet'); editIdx=null; render();
+}
+
+function saveSnapshot() {
+  const key=getMonthKey(viewMonth);
+  const label=getMonthLabel(viewMonth);
+  const total=getTotale();
+  const idx=state.snapshots.findIndex(s=>s.key===key);
+  if(idx>=0) state.snapshots[idx]={key,label,total};
+  else state.snapshots.push({key,label,total});
+  saveState(); closeSheet('snap-sheet'); render();
+}
+
+function deleteSnapshot(key) {
+  if(!confirm('Eliminare questo snapshot?')) return;
+  state.snapshots=state.snapshots.filter(s=>s.key!==key);
+  saveState(); render();
+}
+
+// ── IMPORT/EXPORT ──
+function exportData() {
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='patrimonio_backup_'+getMonthKey(new Date())+'.json'; a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(e) {
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try {
+      const data=JSON.parse(ev.target.result);
+      if(!data.accounts||!data.snapshots){alert('File non valido.');return;}
+      if(!confirm('Sovrascrivere i dati attuali?')) return;
+      state=data; saveState(); render();
+    } catch(err){alert('Errore nella lettura del file.');}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+function resetAll() {
+  if(!confirm('Eliminare TUTTI i dati? Questa azione è irreversibile.')) return;
+  state={accounts:[],snapshots:[]};
+  saveState(); render();
+}
+
+// ── SERVICE WORKER (offline) ──
+if('serviceWorker' in navigator) {
+  const swCode=`
+    const CACHE='patrimonio-v1';
+    const FONTS=['https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap'];
+    self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FONTS).catch(()=>{}))));
+    self.addEventListener('fetch',e=>{
+      if(e.request.url.startsWith('chrome-extension')) return;
+      e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{
+        if(res&&res.status===200&&res.type==='basic'){const clone=res.clone();caches.open(CACHE).then(c=>c.put(e.request,clone));}
+        return res;
+      }).catch(()=>new Response('',{status:503}))));
+    });
+  `;
+  const swBlob=new Blob([swCode],{type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+}
+
+// ── INIT ──
+loadState();
+render();
+showTab('panoramica');
+checkBanner();
+
+// ESC chiude sheet
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') ['add-sheet','edit-sheet','snap-sheet','install-sheet'].forEach(id=>closeSheet(id));
+});
+</script>
+</body>
+</html>
